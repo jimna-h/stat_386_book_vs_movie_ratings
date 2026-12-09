@@ -16,3 +16,8 @@ dev = [
     "pandas-stubs>=3.1.0.261029",
     "types-requests>=2.33.0.20261030",
 ]
+
+[tool.uv.workspace]
+members = [
+    "python-package",
+]
