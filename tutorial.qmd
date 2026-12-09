@@ -1,0 +1,30 @@
+# Tutorial: prepare and inspect the analysis data
+
+This tutorial uses the existing R workflow. Run it from the repository root with R and the base packages available. The code regenerates the prepared cohort from the included matched sample, then reports a few summary values.
+
+## Prepare the dataset
+
+```{r}
+source("scripts/clean_data.R")
+```
+
+The script reads `data/coverage_sample.csv` and writes `data/coverage_clean.csv`.
+
+## Inspect the prepared records
+
+```{r}
+analysis <- read.csv("data/coverage_clean.csv", stringsAsFactors = FALSE,
+                     na.strings = c("", "NA"))
+
+nrow(analysis)
+summary(analysis[c("rating_book_combined", "rating_tmdb",
+                   "pages_book_combined", "runtime_tmdb")])
+```
+
+## Explore the analysis
+
+```{r}
+source("scripts/combined_eda.R")
+```
+
+This script prints additional summaries and creates exploratory plots. The workflow is exploratory; review the [technical report](report.qmd) for interpretation and limitations.

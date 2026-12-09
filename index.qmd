@@ -1,0 +1,17 @@
+# Book and Movie Ratings
+
+## Project question
+
+How are book ratings and other book attributes associated with ratings and characteristics of their film adaptations? This project pairs book records from Open Library and Hardcover with film records from TMDB, then examines the resulting matched sample. The analysis is observational and describes associations; it does not establish that book characteristics cause film outcomes.
+
+The site is organized around the [technical report](report.qmd), [package documentation](package.qmd), [hands-on tutorial](tutorial.qmd), and [data guide](data.qmd).
+
+## Explore the project
+
+- [Technical report](report.qmd): question, methods, findings, limitations, and next steps.
+- [Package documentation](package.qmd): current code organization and intended user-facing interface.
+- [Tutorial](tutorial.qmd): reproduce the prepared dataset and run an exploratory analysis.
+- [Data guide](data.qmd): files, provenance, variables, and known data limits.
+- [Proposal](docs/proposal.pdf) and [course project description](docs/STAT386_Final_Project_Description_Fall_2026.pdf).
+
+The source repository is the project repository. A hosted Streamlit app link will be added when an app is deployed.

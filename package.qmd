@@ -1,0 +1,11 @@
+# Package documentation
+
+## Current project status
+
+The repository currently contains analysis scripts in `scripts/`, not an installable Python package. The course project calls for reusable, importable functions for data preparation and analysis, with dependencies and setup documented in `pyproject.toml`. This page is the site entry point for that documentation; it should be expanded when the package interface is implemented.
+
+## Planned public interface
+
+For each public function, document its purpose, arguments, return type, assumptions, and a working example. Organize the reference by task, such as data acquisition, cleaning, and analysis or visualization. Export intended functions through the package's `__init__.py`.
+
+Until that package exists, use the reproducible scripts described in the [tutorial](tutorial.qmd). Do not treat the current scripts as a stable installed API.

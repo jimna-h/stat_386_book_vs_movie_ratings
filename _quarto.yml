@@ -1,0 +1,33 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - report.qmd
+    - package.qmd
+    - tutorial.qmd
+    - data.qmd
+
+website:
+  title: "Book and Movie Ratings"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: report.qmd
+        text: Technical report
+      - href: package.qmd
+        text: Package
+      - href: tutorial.qmd
+        text: Tutorial
+      - href: data.qmd
+        text: Data
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    smooth-scroll: true
+
+execute:
+  freeze: auto

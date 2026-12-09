@@ -1,0 +1,25 @@
+# Technical report
+
+## Question and scope
+
+This project asks whether book ratings and book characteristics are associated with ratings and characteristics of film adaptations. The analysis unit is a matched book and film record in the prepared dataset. The current cohort keeps films with at least 20 TMDB votes, a runtime of at least 40 minutes, and a title in at least one book catalog.
+
+## Data and preparation
+
+The raw matched records are in `data/coverage_sample.csv`; the prepared cohort is `data/coverage_clean.csv`. Preparation is implemented in `scripts/clean_data.R`. It standardizes rating scales, filters invalid or placeholder values, combines Open Library and Hardcover fields, and applies the cohort criteria. See the [data guide](data.qmd) for the file inventory and known provenance details.
+
+## Exploratory analysis
+
+The analysis code in `scripts/combined_eda.R` examines book and film ratings, pages and runtime, publication-to-film release gaps, nominal budget and revenue, book form, MPAA rating, decade summaries, and missingness patterns. The script prints summaries and produces exploratory plots. The results should be interpreted as descriptive associations in this matched sample.
+
+## Findings
+
+The repository contains exploratory scripts and a prepared dataset, but the results have not yet been written up as a verified narrative with selected figures and numerical estimates. Add those results here after reviewing the rendered analysis, including sample sizes and denominators for each comparison.
+
+## Limitations and next steps
+
+The matched records may not represent all books or adaptations. Book metadata availability varies by catalog, and film metadata coverage and voting levels vary. Ratings measure different audiences and platforms, while the cohort thresholds exclude some records. The observational design cannot support causal conclusions. Next steps are to document collection dates and matching decisions, quantify uncertainty for key comparisons, and report sensitivity to cohort and missing-data choices.
+
+## Sources, contributions, and AI assistance
+
+Document the source URLs and access dates used to build the data, and cite relevant external material here. Add each group member's contributions and a disclosure of substantial AI assistance, including how generated work was checked.

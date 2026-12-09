@@ -1,1 +1,11 @@
 .env
+.venv/
+.uv-cache/
+__pycache__/
+.Rhistory
+.RData
+_site/
+.quarto/
+
+/.quarto/
+**/*.quarto_ipynb
