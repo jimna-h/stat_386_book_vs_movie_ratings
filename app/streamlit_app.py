@@ -517,8 +517,6 @@ def run_explorer(
     grouped_results = []
     if color_column is not None:
         for group_name, group in plot_data.groupby(color_column, dropna=False):
-            if len(group) < 20:
-                continue
             result = analyze_rating_relationship(
                 group,
                 book_rating_column=rating_column,
@@ -557,7 +555,7 @@ def run_explorer(
             if grouped_results:
                 st.dataframe(pd.DataFrame(grouped_results), hide_index=True, width="stretch")
             else:
-                st.caption("No groups have 20 or more adaptations.")
+                st.caption("No groups match the current filters.")
 
     with st.expander("Do book-form groups have different average film ratings? (one-way ANOVA)"):
         per_book = plot_data.copy()
@@ -623,18 +621,15 @@ def numeric_distance(values: pd.Series, new_value: float) -> pd.Series:
     return (filled - new_value).abs() / spread
 
 
-def run_predictor(
+def render_prediction_inputs(
     frame: pd.DataFrame,
     rating_column: str,
     votes_column: str,
     minimum_votes: int,
-) -> None:
-    st.header("Predict")
-
+) -> tuple[pd.DataFrame, dict[str, float | int | str] | None]:
     eligible = get_model_training_data(frame, rating_column, votes_column, minimum_votes)
     if len(eligible) < 10:
-        st.warning("Too few records match the selected source and vote threshold.")
-        return
+        return eligible, None
 
     rating_median = float(eligible[rating_column].median())
     pages_values = pd.to_numeric(eligible["pages_book_combined"], errors="coerce").dropna()
@@ -648,122 +643,144 @@ def run_predictor(
     if not form_values:
         form_values = ["other"]
 
-    input_left, input_middle, input_right, input_form = st.columns(4)
-    with input_left:
+    page_max = max(5000, pages_median * 2)
+    default_year = min(year_max, max(year_min, int(years.median()) if len(years) else year_min))
+    with st.sidebar.expander("Book inputs for prediction and matching", expanded=False):
+        st.caption("These values are shared by the Predict and Find similar tabs.")
         book_rating = st.slider(
             "Book rating (0-1)", 0.0, 1.0, min(1.0, max(0.0, rating_median)), 0.01,
             key="prediction_book_rating",
         )
-    with input_middle:
         pages = st.number_input(
-            "Book length (pages)", min_value=1, max_value=max(5000, pages_median * 2),
+            "Book length (pages)", min_value=1, max_value=page_max,
             value=max(1, pages_median), step=10, key="prediction_pages",
         )
-    with input_right:
         publication_year = st.number_input(
             "Publication year", min_value=year_min, max_value=year_max,
-            value=min(year_max, max(year_min, int(years.median()) if len(years) else year_min)),
-            step=1, key="prediction_year",
+            value=default_year, step=1, key="prediction_year",
         )
-    with input_form:
         form = st.selectbox("Book form", form_values, key="prediction_form")
 
+    return eligible, {
+        "book_rating": float(book_rating),
+        "pages": int(pages),
+        "publication_year": int(publication_year),
+        "form": str(form),
+    }
+
+
+def run_predictor(
+    eligible: pd.DataFrame,
+    rating_column: str,
+    votes_column: str,
+    minimum_votes: int,
+    inputs: dict[str, float | int | str] | None,
+) -> None:
+    st.header("Predict")
+    if inputs is None:
+        st.warning("Too few records match the selected source and vote threshold.")
+        return
     new_book = pd.DataFrame(
         [{
-            rating_column: book_rating,
-            "pages_book_combined": pages,
-            "year_book_combined": publication_year,
-            "form_group": form,
+            rating_column: inputs["book_rating"],
+            "pages_book_combined": inputs["pages"],
+            "year_book_combined": inputs["publication_year"],
+            "form_group": inputs["form"],
         }]
     )
+    try:
+        (
+            model,
+            training_n,
+            book_n,
+            mae,
+            baseline_mae,
+            r_squared,
+            error_90,
+        ) = train_rating_model(eligible, rating_column, votes_column, minimum_votes)
+    except ValueError as exc:
+        st.warning(str(exc))
+        return
+    prediction = float(np.clip(model.predict(new_book)[0], 0, 1))
+    low = float(np.clip(prediction - error_90, 0, 1))
+    high = float(np.clip(prediction + error_90, 0, 1))
+    result_left, result_right = st.columns(2)
+    result_left.metric("Predicted film rating", f"{prediction:.3f} / 1.00")
+    result_right.metric("Approx. 90% error band", f"{low:.3f}–{high:.3f}")
+    with st.expander("Model details"):
+        st.write(
+            f"Grouped CV MAE: {mae:.3f} (mean baseline: {baseline_mae:.3f}); "
+            f"R²: {r_squared:.3f}. Trained on {training_n:,} adaptations from "
+            f"{book_n:,} title-author clusters."
+        )
+        st.caption(
+            "The model learns from existing adaptations. The error band uses held-out residuals "
+            "and is not a guaranteed prediction interval."
+        )
 
-    prediction_tab, similar_tab = st.tabs(
-        ["Predict rating", "Find similar"], key="predictor_results", on_change="rerun"
+
+def run_similar(
+    eligible: pd.DataFrame,
+    rating_column: str,
+    inputs: dict[str, float | int | str] | None,
+) -> None:
+    st.header("Find similar")
+    if inputs is None:
+        st.warning("Too few records match the selected source and vote threshold.")
+        return
+    book_rating = inputs["book_rating"]
+    pages = inputs["pages"]
+    publication_year = inputs["publication_year"]
+    form = inputs["form"]
+    neighbors = eligible.copy()
+    neighbors["_book_cluster"] = book_clusters(neighbors)
+    numeric_features = [rating_column, "pages_book_combined", "year_book_combined"]
+    distances = []
+    for column, value in zip(numeric_features, [book_rating, pages, publication_year]):
+        distances.append(numeric_distance(neighbors[column], value))
+    categorical_distance = neighbors["form_group"].fillna("Unknown").ne(form).astype(float)
+    distance_frame = pd.concat(distances + [categorical_distance], axis=1)
+    neighbors["similarity_distance"] = distance_frame.mean(axis=1)
+    neighbors = neighbors.sort_values(
+        ["similarity_distance", "votes_tmdb"], ascending=[True, False]
     )
-    with prediction_tab:
-        if prediction_tab.open:
-            try:
-                (
-                    model,
-                    training_n,
-                    book_n,
-                    mae,
-                    baseline_mae,
-                    r_squared,
-                    error_90,
-                ) = train_rating_model(eligible, rating_column, votes_column, minimum_votes)
-            except ValueError as exc:
-                st.warning(str(exc))
-            else:
-                prediction = float(np.clip(model.predict(new_book)[0], 0, 1))
-                low = float(np.clip(prediction - error_90, 0, 1))
-                high = float(np.clip(prediction + error_90, 0, 1))
-                result_left, result_right = st.columns(2)
-                result_left.metric("Predicted film rating", f"{prediction:.3f} / 1.00")
-                result_right.metric("Approx. 90% error band", f"{low:.3f}–{high:.3f}")
-                with st.expander("Model details"):
-                    st.write(
-                        f"Grouped CV MAE: {mae:.3f} (mean baseline: {baseline_mae:.3f}); "
-                        f"R²: {r_squared:.3f}. Trained on {training_n:,} adaptations from "
-                        f"{book_n:,} title-author clusters."
-                    )
-                    st.caption(
-                        "The model learns from existing adaptations. The error band uses held-out residuals "
-                        "and is not a guaranteed prediction interval."
-                    )
-    with similar_tab:
-        if similar_tab.open:
-            neighbors = eligible.copy()
-            neighbors["_book_cluster"] = book_clusters(neighbors)
-            numeric_features = [rating_column, "pages_book_combined", "year_book_combined"]
-            distances = []
-            for column, value in zip(
-                numeric_features, [book_rating, pages, publication_year]
-            ):
-                distances.append(numeric_distance(neighbors[column], value))
-            categorical_distance = neighbors["form_group"].fillna("Unknown").ne(form).astype(float)
-            distance_frame = pd.concat(distances + [categorical_distance], axis=1)
-            neighbors["similarity_distance"] = distance_frame.mean(axis=1)
-            neighbors = neighbors.sort_values(
-                ["similarity_distance", "votes_tmdb"], ascending=[True, False]
-            )
-            neighbors = neighbors.drop_duplicates("_book_cluster").head(5)
-            if neighbors.empty:
-                st.info("No existing examples match these filters.")
-            else:
-                st.subheader("Closest existing adaptations")
-                st.caption("Lower distance means a closer match.")
-                st.dataframe(
-                    neighbors[
-                        [
-                            "title_book_combined",
-                            "author_book_combined",
-                            "title_tmdb",
-                            "form_group",
-                            rating_column,
-                            "pages_book_combined",
-                            "year_book_combined",
-                            "rating_tmdb",
-                            "votes_tmdb",
-                            "similarity_distance",
-                        ]
-                    ].rename(
-                        columns={
-                            "title_book_combined": "Book",
-                            "author_book_combined": "Author",
-                            "title_tmdb": "Film",
-                            "form_group": "Form",
-                            rating_column: "Book rating",
-                            "pages_book_combined": "Pages",
-                            "year_book_combined": "Publication year",
-                            "rating_tmdb": "Film rating",
-                            "votes_tmdb": "Film votes",
-                            "similarity_distance": "Distance",
-                        }
-                    ),
-                    hide_index=True,
-                    width="stretch",
-                )
+    neighbors = neighbors.drop_duplicates("_book_cluster").head(5)
+    if neighbors.empty:
+        st.info("No existing examples match these filters.")
+        return
+    st.subheader("Closest existing adaptations")
+    st.caption("Lower distance means a closer match.")
+    st.dataframe(
+        neighbors[
+            [
+                "title_book_combined",
+                "author_book_combined",
+                "title_tmdb",
+                "form_group",
+                rating_column,
+                "pages_book_combined",
+                "year_book_combined",
+                "rating_tmdb",
+                "votes_tmdb",
+                "similarity_distance",
+            ]
+        ].rename(
+            columns={
+                "title_book_combined": "Book",
+                "author_book_combined": "Author",
+                "title_tmdb": "Film",
+                "form_group": "Form",
+                rating_column: "Book rating",
+                "pages_book_combined": "Pages",
+                "year_book_combined": "Publication year",
+                "rating_tmdb": "Film rating",
+                "votes_tmdb": "Film votes",
+                "similarity_distance": "Distance",
+            }
+        ),
+        hide_index=True,
+        width="stretch",
+    )
 
 
 try:
@@ -775,12 +792,20 @@ except FileNotFoundError:
 st.title("Do good books make good movies?")
 st.caption("Explore ratings or try a prediction.")
 rating_column, votes_column, minimum_votes = rating_source_controls("app")
-explore_tab, predict_tab = st.tabs(
-    ["Explore", "Predict"], key="app_view", on_change="rerun"
+eligible, prediction_inputs = render_prediction_inputs(
+    data, rating_column, votes_column, minimum_votes
+)
+explore_tab, predict_tab, similar_tab = st.tabs(
+    ["Explore", "Predict", "Find similar"], key="app_view", on_change="rerun"
 )
 with explore_tab:
     if explore_tab.open:
         run_explorer(data, rating_column, votes_column, minimum_votes)
 with predict_tab:
     if predict_tab.open:
-        run_predictor(data, rating_column, votes_column, minimum_votes)
+        run_predictor(
+            eligible, rating_column, votes_column, minimum_votes, prediction_inputs
+        )
+with similar_tab:
+    if similar_tab.open:
+        run_similar(eligible, rating_column, prediction_inputs)

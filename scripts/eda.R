@@ -1,5 +1,5 @@
 dat <- read.csv("data/coverage_clean.csv", stringsAsFactors = FALSE,
-                na.strings = c("", "NA"))   # clean_data.R writes NA as empty strings
+                na.strings = c("", "NA"))   # Empty CSV fields represent missing values.
 # Shared visual style for all exploratory plots.
 op_global <- par(no.readonly = TRUE)
 par(family = "sans", bg = "white", col.axis = "#34495E", col.lab = "#34495E",

@@ -1,30 +1,100 @@
-# Tutorial: prepare and inspect the analysis data
+# Tutorial: prepare and analyze the data with `bookmovie`
 
-This tutorial uses the existing R workflow. Run it from the repository root with R and the base packages available. The code regenerates the prepared cohort from the included matched sample, then reports a few summary values.
+This tutorial uses the Python `bookmovie` package for cleaning and analysis.
+Run the commands from the repository root. The package requires Python 3.12 or
+later and `uv`.
 
-## Prepare the dataset
+## Set up the package
 
-```{r}
-source("scripts/clean_data.R")
+Install the package and its dependencies:
+
+```{.sh}
+uv sync --project bookmovie
 ```
 
-The script reads `data/coverage_sample.csv` and writes `data/coverage_clean.csv`.
+## Prepare the analysis data
 
-## Inspect the prepared records
+If you already have `data/coverage_sample.csv`, clean it with the package CLI:
 
-```{r}
-analysis <- read.csv("data/coverage_clean.csv", stringsAsFactors = FALSE,
-                     na.strings = c("", "NA"))
-
-nrow(analysis)
-summary(analysis[c("rating_book_combined", "rating_tmdb",
-                   "pages_book_combined", "runtime_tmdb")])
+```{.sh}
+uv run --project bookmovie bookmovie-clean-data \
+  --input-csv data/coverage_sample.csv \
+  --output-csv data/tutorial/coverage_clean.csv
 ```
 
-## Explore the analysis
+The tutorial writes to `data/tutorial/coverage_clean.csv` so it does not replace
+the project's existing cleaned dataset.
 
-```{r}
-source("scripts/combined_eda.R")
+To collect a fresh sample first, add `TMDB_API_KEY` and `HARDCOVER_API_KEY` to
+a private `.env` file in the repository root. Then run:
+
+```{.sh}
+uv run --project bookmovie bookmovie \
+  --raw-csv data/tutorial/wikidata_pairs.csv \
+  --output-csv data/tutorial/coverage_sample.csv \
+  --sample-size 25
+
+uv run --project bookmovie bookmovie-clean-data \
+  --input-csv data/tutorial/coverage_sample.csv \
+  --output-csv data/tutorial/coverage_clean.csv
 ```
 
-This script prints additional summaries and creates exploratory plots. The workflow is exploratory; review the [technical report](report.qmd) for interpretation and limitations.
+The collector queries Wikidata each time it runs. Its current query is limited
+to 25 adaptation pairs, and collection requires API access to TMDb and
+Hardcover. The paths above keep the tutorial's generated files separate from
+the project's main data files. See the [package documentation](package.qmd)
+for API key setup and collector options.
+
+## Inspect the cleaned data
+
+Start Python inside the package environment from the repository root:
+
+```{.sh}
+uv run --project bookmovie python
+```
+
+At the Python prompt, load the cleaned CSV and summarize selected fields:
+
+```python
+import pandas as pd
+
+analysis = pd.read_csv("data/tutorial/coverage_clean.csv")
+
+print(f"Adaptations: {len(analysis):,}")
+print(f"Distinct books: {analysis['title_book_combined'].nunique():,}")
+print(
+    analysis[
+        [
+            "rating_book_combined",
+            "rating_book_combined_weighted",
+            "rating_tmdb",
+            "pages_book_combined",
+            "runtime_tmdb",
+        ]
+    ].describe()
+)
+```
+
+The ratings are normalized to a 0–1 scale. The simple combined book rating
+averages the available Open Library and Hardcover ratings; the weighted
+combined rating weights them by their vote counts.
+
+## Estimate the rating relationship
+
+Use the package analysis function to estimate the association between the
+vote-weighted book rating and the film rating:
+
+```python
+from bookmovie import analyze_rating_relationship
+
+association = analyze_rating_relationship(analysis)
+print(association.to_dict())
+```
+
+The result includes Pearson and Spearman correlations, bootstrap confidence
+intervals, the number of paired adaptations, and an unadjusted slope. By
+default, films need at least 20 TMDb votes. The estimate describes an
+association in this matched sample; it does not show that book ratings cause
+film ratings. See the [technical report](report.qmd) for interpretation and
+limitations, and the [package documentation](package.qmd) for options such as
+comparing Open Library, Hardcover, and combined book scores.
