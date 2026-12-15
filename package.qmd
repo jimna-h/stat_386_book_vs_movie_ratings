@@ -1,11 +1,79 @@
 # Package documentation
 
-## Current project status
+`bookmovie` contains reusable data cleaning and analysis functions for the
+book-to-film project. Install and run commands from the repository root with
+`uv`.
 
-The repository currently contains analysis scripts in `scripts/`, not an installable Python package. The course project calls for reusable, importable functions for data preparation and analysis, with dependencies and setup documented in `pyproject.toml`. This page is the site entry point for that documentation; it should be expanded when the package interface is implemented.
+```{.sh}
+uv sync --project bookmovie
+uv run --project bookmovie bookmovie-clean-data
+```
 
-## Planned public interface
+The cleaning command reads `data/coverage_sample.csv` and writes
+`data/coverage_clean.csv`. Its input and output paths can be changed with
+`--input-csv` and `--output-csv`.
 
-For each public function, document its purpose, arguments, return type, assumptions, and a working example. Organize the reference by task, such as data acquisition, cleaning, and analysis or visualization. Export intended functions through the package's `__init__.py`.
+## Analyze book and film ratings
 
-Until that package exists, use the reproducible scripts described in the [tutorial](tutorial.qmd). Do not treat the current scripts as a stable installed API.
+The primary question is whether better-rated books tend to have better-rated
+film adaptations. The package reports associations between paired ratings; it
+does not estimate a causal effect.
+
+```python
+import pandas as pd
+from bookmovie import analyze_rating_relationship, compare_rating_sources
+
+data = pd.read_csv("data/coverage_clean.csv")
+association = analyze_rating_relationship(data)
+association
+```
+
+`analyze_rating_relationship()` defaults to the vote-weighted combined book
+rating (`rating_book_combined_weighted`) and the normalized TMDb rating
+(`rating_tmdb`). It returns a `RatingAssociation` with:
+
+- `n` paired records and `n_books` distinct book clusters
+- Pearson's *r* and Spearman's *rho*, each with a bootstrap confidence interval
+- the unadjusted change in normalized film rating for a 0.1 increase in book
+  rating, with a bootstrap confidence interval
+
+By default, the function requires at least 20 TMDb votes and uses a
+title-plus-author cluster for resampling when those combined fields are
+available. This accounts for multiple film adaptations of the same book more
+carefully than treating every film-book row as independent. Set
+`minimum_book_votes=20` to restrict the analysis to books with at least 20
+catalog votes; this is a sensitivity analysis because more popular books form a
+selected subset. Set `cluster_column` to a stable book identifier when one is
+available.
+
+To compare separate catalogs and combined scores:
+
+```python
+source_comparison = compare_rating_sources(
+    data,
+    minimum_book_votes=20,
+    bootstrap_replicates=500,
+    random_state=386,
+)
+source_comparison[
+    ["book_rating_column", "n", "pearson_r", "pearson_ci", "spearman_rho"]
+]
+```
+
+The comparison uses the matching vote column for Open Library, Hardcover, and
+the combined rating. Confidence intervals are percentile intervals from a
+cluster bootstrap; results can differ slightly with the random seed and number
+of replicates.
+
+## Public functions
+
+| Function | Purpose | Return value |
+|---|---|---|
+| `clean_frame(data)` | Clean and filter a coverage DataFrame in memory. | Analysis-cohort DataFrame |
+| `clean_data(input_csv, output_csv)` | Read, clean, and save the analysis cohort. | Number of rows written |
+| `analyze_rating_relationship(data, ...)` | Estimate one book-rating and film-rating association. | `RatingAssociation` |
+| `compare_rating_sources(data, ...)` | Compare associations across available catalog ratings. | DataFrame of estimates |
+
+The analysis functions expect book and film ratings on a common 0-1 scale, as
+provided by `data/coverage_clean.csv`. Missing pairs are excluded separately
+for each source, so always report the returned `n` with a correlation.

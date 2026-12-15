@@ -1,16 +1,25 @@
 [project]
 name = "bookmovie"
 version = "0.1.0"
-description = "Add your description here"
+description = "Tools for analyzing book and movie adaptations"
 readme = "README.md"
 authors = [
     { name = "Tanner Nielsen", email = "tanner.j.nielsen@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.0.0",
+    "pandas>=3.1.0",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "scikit-learn>=1.7",
+    "scipy>=1.14",
+    "streamlit>=1.68.0",
+]
 
 [project.scripts]
-bookmovie = "python_package:main"
+bookmovie = "bookmovie.gather_data:main"
+bookmovie-clean-data = "bookmovie.cleaning:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

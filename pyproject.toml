@@ -19,5 +19,5 @@ dev = [
 
 [tool.uv.workspace]
 members = [
-    "python-package",
+    "bookmovie",
 ]

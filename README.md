@@ -12,7 +12,22 @@ quarto render
 
 The generated site is written to `_site/`. To preview it locally, run `quarto preview`.
 
-The R analysis reads and writes CSV files under `data/`; run the cleaning script from the repository root with `Rscript scripts/clean_data.R` before rendering if you want to regenerate the cleaned dataset.
+## Run the Streamlit app
+
+From the repository root, run:
+
+```sh
+uv run --project bookmovie streamlit run app/streamlit_app.py
+```
+
+The app includes an interactive ratings explorer, a cross-validated rating
+predictor, and a nearest-adaptation finder. Streamlit and model dependencies
+are declared in `bookmovie/pyproject.toml`; `app/requirements.txt` is used when
+deploying the app from Streamlit Community Cloud.
+
+The analysis workflows read and write CSV files under `data/`. The current
+cleaning entry point is `uv run --project bookmovie bookmovie-clean-data`;
+`Rscript scripts/clean_data.R` remains available for the R workflow.
 
 ## Layout
 
