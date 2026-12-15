@@ -1,23 +1,112 @@
 # Package documentation
 
-`bookmovie` contains reusable data cleaning and analysis functions for the
-book-to-film project. Install and run commands from the repository root with
-`uv`.
+`bookmovie` is the Python package used to collect, clean, and analyze the
+book-to-film adaptation data. The workflow is:
+
+1. Collect adaptation pairs from Wikidata and enrich them with TMDb, Open
+   Library, and Hardcover data.
+2. Clean the collected data into a consistent analysis table.
+3. Estimate associations between book and film ratings.
+
+Commands below are run from the project repository root. The package requires
+Python 3.12 or later and uses `uv` to manage its environment.
 
 ```{.sh}
 uv sync --project bookmovie
+```
+
+All default data paths are relative to the current working directory. The
+project's `data/` folder is intended for local data files.
+
+## Collect data
+
+The collector queries Wikidata for book-to-film adaptations, then looks up
+ratings and other details from TMDb, Open Library, and Hardcover. TMDb and
+Hardcover require API keys. Put them in a local `.env` file in the repository
+root:
+
+```text
+TMDB_API_KEY=your_tmdb_key
+HARDCOVER_API_KEY=your_hardcover_key
+```
+
+Keep `.env` private. The collector also accepts these values from environment
+variables. Run the collection command with:
+
+```{.sh}
+uv run --project bookmovie bookmovie
+```
+
+By default, it writes the Wikidata results to
+`data/raw/wikidata_pairs.csv`, then writes enriched records to
+`data/coverage_sample.csv`. The current Wikidata query has a `LIMIT 25`, so at
+most 25 pairs are available per run, even though the collector's default
+`--sample-size` is 50. The query can be edited in
+`bookmovie/src/bookmovie/gather_data.py` when a larger collection is needed.
+
+Options for paths and row selection:
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--raw-csv` | `data/raw/wikidata_pairs.csv` | Save the fetched Wikidata pairs. |
+| `--output-csv` | `data/coverage_sample.csv` | Save enriched records. |
+| `--env-file` | `.env` | Read API keys from this dotenv file. |
+| `--start-row` | `0` | Start at this zero-based row; values above zero resume into an existing output file. |
+| `--sample-size` | `50` | Maximum number of pairs to enrich in this run. |
+
+For example, to use alternate paths and process 10 rows:
+
+```{.sh}
+uv run --project bookmovie bookmovie \
+  --raw-csv data/raw/pairs.csv \
+  --output-csv data/coverage_sample.csv \
+  --sample-size 10
+```
+
+The query is fetched again whenever the command runs. When resuming with
+`--start-row`, the existing enriched CSV must be present, and rows before and
+after the selected range are retained. Use `--help` to see the command's
+options.
+
+The request User-Agent identifies the package as `bookmovie/0.1.0` and includes
+the maintainer contact address. Set `BOOKMOVIE_USER_AGENT` in the environment
+to provide a different contact string.
+
+## Clean data
+
+Run the cleaner after collection:
+
+```{.sh}
 uv run --project bookmovie bookmovie-clean-data
 ```
 
-The cleaning command reads `data/coverage_sample.csv` and writes
-`data/coverage_clean.csv`. Its input and output paths can be changed with
-`--input-csv` and `--output-csv`.
+It reads `data/coverage_sample.csv` and writes
+`data/coverage_clean.csv`. Change those paths with `--input-csv` and
+`--output-csv`:
 
-## Analyze book and film ratings
+```{.sh}
+uv run --project bookmovie bookmovie-clean-data \
+  --input-csv data/coverage_sample.csv \
+  --output-csv data/coverage_clean.csv
+```
 
-The primary question is whether better-rated books tend to have better-rated
-film adaptations. The package reports associations between paired ratings; it
-does not estimate a causal effect.
+The cleaner requires the raw columns produced by the collector. It converts
+Open Library and Hardcover ratings from 0–5 to 0–1 and TMDb ratings from 0–10
+to 0–1. It derives a simple mean book rating and a vote-weighted combined book
+rating from the available Open Library and Hardcover scores. Rows enter the
+film analysis cohort when they have a TMDb rating, at least 20 TMDb votes, a
+runtime of at least 40 minutes, and a matched book title. The cleaner also
+normalizes book publication years and page counts, groups book forms, and
+retains the source fields for later filtering and comparisons.
+
+In Python, `clean_frame(data)` applies the same transformations to a DataFrame
+and returns the cleaned analysis cohort without reading or writing files.
+
+## Analyze ratings
+
+The main question is whether better-rated books tend to have better-rated film
+adaptations. These functions describe associations in the collected sample;
+they do not estimate a causal effect.
 
 ```python
 import pandas as pd
@@ -25,28 +114,28 @@ from bookmovie import analyze_rating_relationship, compare_rating_sources
 
 data = pd.read_csv("data/coverage_clean.csv")
 association = analyze_rating_relationship(data)
-association
+print(association.to_dict())
 ```
 
-`analyze_rating_relationship()` defaults to the vote-weighted combined book
-rating (`rating_book_combined_weighted`) and the normalized TMDb rating
-(`rating_tmdb`). It returns a `RatingAssociation` with:
+By default, `analyze_rating_relationship()` pairs the vote-weighted combined
+book rating (`rating_book_combined_weighted`) with the normalized TMDb rating
+(`rating_tmdb`). It returns a `RatingAssociation` containing:
 
-- `n` paired records and `n_books` distinct book clusters
-- Pearson's *r* and Spearman's *rho*, each with a bootstrap confidence interval
+- `n`: paired adaptation rows used in the estimate
+- `n_books`: distinct book clusters represented by those rows
+- Pearson's *r* and Spearman's *rho*, with bootstrap confidence intervals
 - the unadjusted change in normalized film rating for a 0.1 increase in book
   rating, with a bootstrap confidence interval
 
-By default, the function requires at least 20 TMDb votes and uses a
-title-plus-author cluster for resampling when those combined fields are
-available. This accounts for multiple film adaptations of the same book more
-carefully than treating every film-book row as independent. Set
-`minimum_book_votes=20` to restrict the analysis to books with at least 20
-catalog votes; this is a sensitivity analysis because more popular books form a
-selected subset. Set `cluster_column` to a stable book identifier when one is
-available.
+By default, rows require at least 20 TMDb votes. When combined book title and
+author fields are available, the bootstrap resamples those book clusters so
+multiple adaptations of the same book are not treated as independent books.
+The default is 1,000 bootstrap replicates with a 95% confidence level. Set
+`minimum_book_votes=20` to run a sensitivity analysis using only books with at
+least 20 combined catalog votes, or pass a stable identifier through
+`cluster_column` when one is available.
 
-To compare separate catalogs and combined scores:
+To compare Open Library, Hardcover, and combined book-rating measures, use:
 
 ```python
 source_comparison = compare_rating_sources(
@@ -55,25 +144,28 @@ source_comparison = compare_rating_sources(
     bootstrap_replicates=500,
     random_state=386,
 )
-source_comparison[
-    ["book_rating_column", "n", "pearson_r", "pearson_ci", "spearman_rho"]
-]
+print(
+    source_comparison[
+        ["book_rating_column", "n", "pearson_r", "pearson_ci", "spearman_rho"]
+    ]
+)
 ```
 
-The comparison uses the matching vote column for Open Library, Hardcover, and
-the combined rating. Confidence intervals are percentile intervals from a
-cluster bootstrap; results can differ slightly with the random seed and number
-of replicates.
+Each source uses its matching vote-count column when applying the book-vote
+threshold. Missing rating pairs are excluded separately for each source, so
+compare the returned `n` values alongside the correlations. The bootstrap
+intervals are percentile intervals and may vary with `random_state` and the
+number of replicates.
 
-## Public functions
+## Public API
 
-| Function | Purpose | Return value |
+| Name | Purpose | Return value |
 |---|---|---|
 | `clean_frame(data)` | Clean and filter a coverage DataFrame in memory. | Analysis-cohort DataFrame |
 | `clean_data(input_csv, output_csv)` | Read, clean, and save the analysis cohort. | Number of rows written |
 | `analyze_rating_relationship(data, ...)` | Estimate one book-rating and film-rating association. | `RatingAssociation` |
-| `compare_rating_sources(data, ...)` | Compare associations across available catalog ratings. | DataFrame of estimates |
+| `compare_rating_sources(data, ...)` | Compare associations across available book-rating columns. | DataFrame of estimates |
+| `RatingAssociation` | Store association estimates and metadata; `to_dict()` converts the result to a plain dictionary. | Dataclass |
 
-The analysis functions expect book and film ratings on a common 0-1 scale, as
-provided by `data/coverage_clean.csv`. Missing pairs are excluded separately
-for each source, so always report the returned `n` with a correlation.
+The analysis functions expect book and film ratings on the same normalized
+0–1 scale, as produced by `data/coverage_clean.csv`.

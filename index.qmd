@@ -10,7 +10,7 @@ The site is organized around the [technical report](report.qmd), [package docume
 
 - [Technical report](report.qmd): question, methods, findings, limitations, and next steps.
 - [Package documentation](package.qmd): current code organization and intended user-facing interface.
-- [Tutorial](tutorial.qmd): reproduce the prepared dataset and run an exploratory analysis.
+- [Tutorial](tutorial.qmd): prepare data with the `bookmovie` package and estimate the book–film rating relationship.
 - [Data guide](data.qmd): files, provenance, variables, and known data limits.
 - [Proposal](docs/proposal.pdf) and [course project description](docs/STAT386_Final_Project_Description_Fall_2026.pdf).
 
