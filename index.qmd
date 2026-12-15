@@ -14,4 +14,4 @@ The site is organized around the [technical report](report.qmd), [package docume
 - [Data guide](data.qmd): files, provenance, variables, and known data limits.
 - [Proposal](docs/proposal.pdf) and [course project description](docs/STAT386_Final_Project_Description_Fall_2026.pdf).
 
-Open the [published Streamlit app](https://filmadaptation.streamlit.app).
+Open the [published Streamlit app](https://filmadaptations.streamlit.app/).
