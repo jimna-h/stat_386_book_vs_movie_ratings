@@ -1,6 +1,6 @@
 ---
 title: "Do good books make good movies?"
-jupyter: bookmovie
+jupyter: python3
 ---
 
 ## Question and scope

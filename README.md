@@ -8,7 +8,7 @@ Install [Quarto](https://quarto.org/docs/get-started/), then from the repository
 
 ```sh
 python -m pip install -r requirements-report.txt
-python -m ipykernel install --user --name bookmovie --display-name "Python (bookmovie report)"
+python -m ipykernel install --user --name python3 --display-name "Python 3 (report)"
 quarto render
 ```
 
@@ -29,15 +29,15 @@ predictor, and a nearest-adaptation finder. Streamlit and model dependencies
 are declared in `bookmovie/pyproject.toml`; `app/requirements.txt` is used when
 deploying the app from Streamlit Community Cloud.
 
-The package workflows read and write CSV files under `data/`. Use
-`uv run --project bookmovie bookmovie` to collect data and
-`uv run --project bookmovie bookmovie-clean-data` to create the analysis cohort.
-The local data files are ignored by Git; collect them again in a fresh checkout.
+The package workflows read and write CSV files under `data/`. The repository
+includes the current data snapshots. Run `uv run --project bookmovie bookmovie`
+to collect a refreshed snapshot and `uv run --project bookmovie bookmovie-clean-data`
+to recreate the analysis cohort.
 
 ## Layout
 
 - `index.qmd` and `_quarto.yml`: site content and configuration
-- `scripts/`: optional exploratory R analyses
+- `scripts/`: supplemental data collection and analysis scripts
 - `data/`: source and derived datasets
 - `notebooks/`: exploratory notebook
 - `docs/`: project reference PDFs
