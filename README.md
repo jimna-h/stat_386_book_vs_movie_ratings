@@ -14,7 +14,7 @@ The generated site is written to `_site/`. To preview it locally, run `quarto pr
 
 ## Run the Streamlit app
 
-The published app is available at <https://filmadaptation.streamlit.io>.
+The published app is available at <https://filmadaptation.streamlit.app>.
 
 From the repository root, run:
 
