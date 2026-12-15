@@ -2,7 +2,7 @@
 
 ## Project question
 
-How are book ratings and other book attributes associated with ratings and characteristics of their film adaptations? This project pairs book records from Open Library and Hardcover with film records from TMDB, then examines the resulting matched sample. The analysis is observational and describes associations; it does not establish that book characteristics cause film outcomes.
+How are book ratings and other book attributes associated with ratings and characteristics of their film adaptations? Wikidata supplies the book-film adaptation pairs; the project enriches book records with Open Library and Hardcover data and film records with TMDb data. The analysis is observational and describes associations; it does not establish that book characteristics cause film outcomes.
 
 The site is organized around the [project report](report.qmd), [package documentation](package.qmd), [hands-on tutorial](tutorial.qmd), and [data guide](data.qmd).
 

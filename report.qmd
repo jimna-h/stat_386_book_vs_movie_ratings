@@ -17,7 +17,7 @@ Film records were enriched from **The Movie Database (TMDb)** with rating, vote 
 
 The enriched snapshot is `data/coverage_sample.csv` (4,579 rows); the cleaned analysis cohort is `data/coverage_clean.csv` (3,746 rows), so 833 rows fail one or more cohort rules. Source-specific values use suffixes such as `_OL`, `_HC`, and `_tmdb`. Combined titles and authors use an available catalog value, publication year uses the earliest available year, page counts and the simple combined rating average the available catalog values, and the weighted rating combines ratings using catalog vote counts.
 
-There is an acquisition-code mismatch to resolve before the next data refresh: the archived 4,579-row snapshot aligns with the uncapped query in `scripts/gather_data.py`, while the packaged collector in `bookmovie/src/bookmovie/gather_data.py` currently contains `LIMIT 25`. The packaged collector alone cannot regenerate the archived snapshot. The cleaned cohort can be recreated from the included enriched CSV with the Python cleaning command below.
+The archived 4,579-row snapshot predates the current 25-pair query limit in `bookmovie/src/bookmovie/gather_data.py`; an uncapped collector appears in the repository's history. The snapshot has no recorded collection date, and a fresh run of the current collector will not reproduce it. The cleaned analysis can be recreated from the included enriched CSV with the Python cleaning command below.
 
 ## Preparation and reproducible workflow
 
@@ -30,7 +30,7 @@ uv sync --project bookmovie
 uv run --project bookmovie bookmovie-clean-data
 ```
 
-The report calculations below use the same `bookmovie` Python analysis functions as the application. They include complete book-film rating pairs, require the cohort's 20-vote minimum for films, and resample title-author clusters for 95% percentile bootstrap intervals. Results use 1,000 resamples and seed 386. For more detail on running the analysis, see the [tutorial](tutorial.qmd) and [package guide](package.qmd).
+The report calculations use `bookmovie.analyze_rating_relationship()` and `bookmovie.compare_rating_sources()`. The Streamlit app also uses `analyze_rating_relationship()` for its overall and grouped correlations. These calculations include complete book-film rating pairs, require the cohort's 20-vote minimum for films, and resample title-author clusters for 95% percentile bootstrap intervals. Results use 1,000 resamples and seed 386. For more detail on running the analysis, see the [tutorial](tutorial.qmd) and [package guide](package.qmd).
 
 ## Exploratory analysis and findings
 
@@ -183,7 +183,7 @@ plt.show()
 
 The rating source matters somewhat, though the estimates are consistently positive: Pearson's *r* is 0.137 for Open Library (2,243 pairs), 0.191 for Hardcover (2,800), 0.182 for the simple combined rating (3,161), and 0.191 for the vote-weighted combined rating (3,161). These comparisons use overlapping records and do not tell us which catalog is most accurate.
 
-Restricting the analysis to books with at least 20 catalog votes leaves 1,717 pairs from 1,304 book clusters. Pearson's *r* rises to 0.279 (95% interval 0.231 to 0.327), while Spearman's *rho* is 0.288 (95% interval 0.241 to 0.335). This subgroup favors better-rated or better-documented books, so it is a sensitivity analysis rather than the primary result.
+Restricting the analysis to books with at least 20 catalog votes leaves 1,717 pairs from 1,304 book clusters. Pearson's *r* rises to 0.279 (95% interval 0.231 to 0.327), while Spearman's *rho* is 0.288 (95% interval 0.241 to 0.335). This subgroup favors more popular or better-documented books, so it is a sensitivity analysis rather than the primary result.
 
 For complete weighted-rating pairs, the mean book score is 0.757 and the mean film score is 0.662. The film's normalized score is lower in 2,689 of 3,161 pairs. Since the scores come from different services and user populations, this difference should not be read as a direct comparison of book and film quality.
 
@@ -193,9 +193,9 @@ In this dataset, higher book ratings are associated with slightly higher film ra
 
 Selection still limits generalization. The Wikidata source requires at least 10 film sitelinks, and the analysis further requires at least 20 film votes and runtime of at least 40 minutes. Catalog matches can be wrong, ratings represent different platform users, and multiple adaptations can share a book. Cluster resampling accounts for repeated title-author groups in uncertainty intervals but does not correct selection bias or matching errors. Financial fields remain nominal and should be adjusted for inflation before comparing films across years.
 
-We also did not model interactions among covariates or test whether the book-film rating association changes across years or book forms. The current analysis is a pairwise association, so it does not adjust for combinations of book and film characteristics. The collected dataset does not include a consistent film-genre field; genre interactions would require collecting and validating that metadata first.
+The report's primary analysis is a pairwise association: it does not adjust for combinations of book and film characteristics or test whether the association changes across years or book forms. The Streamlit app has separate exploratory analyses: a cross-validated linear predictor using book rating, page count, publication year, and book form, plus a one-way ANOVA comparing mean film ratings across book forms using one mean per title-author cluster. These answer different questions from the report's primary association analysis. The collected dataset does not include a consistent film-genre field, so genre interactions would require collecting and validating that metadata first.
 
-Next steps are to reconcile the two acquisition workflows, record collection dates and query versions, review a sample of automated catalog matches, and report attrition at each cleaning step. A broader and better-documented sample would show whether the weak association persists beyond well-linked and widely rated films.
+Next steps are to record collection dates and query versions, review a sample of automated catalog matches, and report attrition at each cleaning step. A broader and better-documented sample would show whether the weak association persists beyond well-linked and widely rated films.
 
 ## Ethics and sources
 

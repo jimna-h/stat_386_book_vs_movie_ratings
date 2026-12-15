@@ -4,7 +4,8 @@ Quarto website source for the STAT 386 final project. The site is configured for
 
 ## Render locally
 
-Install [Quarto](https://quarto.org/docs/get-started/), then from the repository root run:
+Install [Quarto](https://quarto.org/docs/get-started/) and Python 3.12 or
+later, then from the repository root run:
 
 ```sh
 python -m pip install -r requirements-report.txt
@@ -31,13 +32,16 @@ deploying the app from Streamlit Community Cloud.
 
 The package workflows read and write CSV files under `data/`. The repository
 includes the current data snapshots. Run `uv run --project bookmovie bookmovie`
-to collect a refreshed snapshot and `uv run --project bookmovie bookmovie-clean-data`
-to recreate the analysis cohort.
+to collect a refreshed snapshot and
+`uv run --project bookmovie bookmovie-clean-data` to recreate the analysis
+cohort. The current Wikidata query is limited to 25 pairs per collection run.
+See [package documentation](package.qmd) for API key setup and collection
+options.
 
 ## Layout
 
 - `index.qmd` and `_quarto.yml`: site content and configuration
-- `scripts/`: supplemental data collection and analysis scripts
+- `scripts/`: supplemental exploratory R analyses
 - `data/`: source and derived datasets
 - `notebooks/`: exploratory notebook
 - `docs/`: project reference PDFs
