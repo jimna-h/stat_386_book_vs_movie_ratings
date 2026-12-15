@@ -4,11 +4,11 @@
 
 How are book ratings and other book attributes associated with ratings and characteristics of their film adaptations? This project pairs book records from Open Library and Hardcover with film records from TMDB, then examines the resulting matched sample. The analysis is observational and describes associations; it does not establish that book characteristics cause film outcomes.
 
-The site is organized around the [technical report](report.qmd), [package documentation](package.qmd), [hands-on tutorial](tutorial.qmd), and [data guide](data.qmd).
+The site is organized around the [project report](report.qmd), [package documentation](package.qmd), [hands-on tutorial](tutorial.qmd), and [data guide](data.qmd).
 
 ## Explore the project
 
-- [Technical report](report.qmd): question, methods, findings, limitations, and next steps.
+- [Project report](report.qmd): question, methods, findings, visualizations, limitations, and next steps.
 - [Package documentation](package.qmd): current code organization and intended user-facing interface.
 - [Tutorial](tutorial.qmd): reproduce the prepared dataset and run an exploratory analysis.
 - [Data guide](data.qmd): files, provenance, variables, and known data limits.

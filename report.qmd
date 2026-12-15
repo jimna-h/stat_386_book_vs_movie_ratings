@@ -1,48 +1,210 @@
-# Technical report
+---
+title: "Do good books make good movies?"
+jupyter: bookmovie
+---
 
 ## Question and scope
 
-This project asks whether book ratings and book characteristics are associated with ratings and characteristics of film adaptations. The analysis unit is a matched book and film record in the prepared dataset. The current cohort keeps films with at least 20 TMDB votes, a runtime of at least 40 minutes, and a title in at least one book catalog.
+When a book receives a higher reader rating, does its film adaptation tend to receive a higher viewer rating? We study whether these ratings move together in matched book-film records. This is an observational question: the analysis describes association, not whether a book's quality causes a film's reception.
 
-## Data and preparation
+The analysis unit is a matched adaptation record. The current prepared cohort has **3,746 records**; **3,161** have both a vote-weighted combined book rating and a TMDb rating. Those pairs represent **2,580 title-author clusters**, since some books have more than one film adaptation.
 
-The package collector writes matched records to `data/coverage_sample.csv`. The `bookmovie-clean-data` command applies `bookmovie.clean_frame()` and writes the analysis cohort to `data/coverage_clean.csv`. Cleaning standardizes rating scales, filters invalid values, combines Open Library and Hardcover fields, and applies the cohort criteria. See the [data guide](data.qmd) for the file inventory and provenance details.
+## Data sources and collection
 
-## Analysis methods
+The source file `data/raw/wikidata_pairs.csv` contains **4,579 Wikidata film-book pairs**. The query identifies films linked to books as adaptations, requests labels, author and form when available, and TMDb identifiers, and requires at least 10 film sitelinks. It sorts by film sitelinks, so well-linked films are encountered first. This is not a random sample or a complete catalog of all adaptations.
 
-The primary estimates come from `bookmovie.analyze_rating_relationship()`. It reports Pearson and Spearman correlations, an unadjusted rating slope, and book-cluster bootstrap intervals. `bookmovie.compare_rating_sources()` repeats the analysis for Open Library, Hardcover, and the two combined ratings. The Streamlit app calls the same package function for its overall and grouped correlations, keeping those estimates consistent with the report.
+Film records were enriched from **The Movie Database (TMDb)** with rating, vote count, runtime, release date, budget, and revenue. Book fields were looked up in **Open Library** and **Hardcover** by title and author. The collector selected the best title match among returned candidates if its title similarity score was at least 0.85. This rule is repeatable but can still match the wrong edition or miss a valid record. TMDb and Hardcover credentials are supplied through environment variables and should never be committed.
 
-Run the report calculations from the repository root after generating `data/coverage_clean.csv`:
+The enriched snapshot is `data/coverage_sample.csv` (4,579 rows); the cleaned analysis cohort is `data/coverage_clean.csv` (3,746 rows), so 833 rows fail one or more cohort rules. Source-specific values use suffixes such as `_OL`, `_HC`, and `_tmdb`. Combined titles and authors use an available catalog value, publication year uses the earliest available year, page counts and the simple combined rating average the available catalog values, and the weighted rating combines ratings using catalog vote counts.
 
-```python
+There is an acquisition-code mismatch to resolve before the next data refresh: the archived 4,579-row snapshot aligns with the uncapped query in `scripts/gather_data.py`, while the packaged collector in `bookmovie/src/bookmovie/gather_data.py` currently contains `LIMIT 25`. The packaged collector alone cannot regenerate the archived snapshot. The cleaned cohort can be recreated from the included enriched CSV with the Python cleaning command below.
+
+## Preparation and reproducible workflow
+
+The Python cleaning workflow converts Open Library and Hardcover ratings from five-point scales to 0-1 and TMDb ratings from ten-point scales to 0-1. It treats ratings without positive vote counts as missing, marks zero page counts and runtimes as missing, and removes implausible Hardcover years and placeholder budget or revenue values. The cohort requires a film rating, at least 20 TMDb votes, runtime of at least 40 minutes, and a title from at least one book catalog. Book ratings are not required for cohort membership; 585 eligible films do not have a weighted combined book rating.
+
+From the repository root, recreate the cleaned cohort from the included source snapshot with:
+
+```sh
+uv sync --project bookmovie
+uv run --project bookmovie bookmovie-clean-data
+```
+
+The report calculations below use the same `bookmovie` Python analysis functions as the application. They include complete book-film rating pairs, require the cohort's 20-vote minimum for films, and resample title-author clusters for 95% percentile bootstrap intervals. Results use 1,000 resamples and seed 386. For more detail on running the analysis, see the [tutorial](tutorial.qmd) and [package guide](package.qmd).
+
+## Exploratory analysis and findings
+
+The primary estimate uses the vote-weighted combined book rating. Pearson's correlation summarizes a linear relationship; Spearman's correlation compares rating ranks. The Python output below reports both estimates, their cluster-bootstrap intervals, the unadjusted slope, and the source-specific sensitivity estimates.
+
+Across **3,161 paired records and 2,580 book clusters**, Pearson's *r* is **0.191** (95% cluster-bootstrap interval **0.155 to 0.232**). Spearman's *rho* is **0.239** (95% interval **0.205 to 0.275**). This is a weak positive association: higher book ratings tend to accompany higher film ratings, but book rating alone explains little of the variation in film ratings. The intervals exclude zero in this sample, while the association remains modest in size.
+
+The unadjusted slope is **0.0148** normalized film-rating points per 0.1 increase in book rating (95% interval **0.0117 to 0.0181**). This describes the observed trend; it is not a causal effect or a reliable individual-film prediction.
+
+```{python}
+#| label: tbl-rating-results
+#| code-fold: true
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.cwd() / "bookmovie" / "src"))
+
+import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from IPython.display import display
 from bookmovie import analyze_rating_relationship, compare_rating_sources
 
 data = pd.read_csv("data/coverage_clean.csv")
 primary = analyze_rating_relationship(
     data,
-    minimum_book_votes=20,
+    minimum_book_votes=0,
+    minimum_film_votes=20,
     bootstrap_replicates=1000,
     random_state=386,
 )
-source_comparison = compare_rating_sources(
+book_vote_sensitivity = analyze_rating_relationship(
     data,
     minimum_book_votes=20,
+    minimum_film_votes=20,
     bootstrap_replicates=1000,
     random_state=386,
 )
+source_results = compare_rating_sources(
+    data,
+    minimum_book_votes=0,
+    minimum_film_votes=20,
+    bootstrap_replicates=1000,
+    random_state=386,
+)
+source_labels = {
+    "rating_OL": "Open Library",
+    "rating_HC": "Hardcover",
+    "rating_book_combined": "Simple combined",
+    "rating_book_combined_weighted": "Vote-weighted combined",
+}
+
+def interval_text(value):
+    return f"[{value[0]:.3f}, {value[1]:.3f}]" if value else "not available"
+
+results = pd.DataFrame([
+    {
+        "Book score": "Vote-weighted combined",
+        "Pairs": primary.n,
+        "Book clusters": primary.n_books,
+        "Pearson r": primary.pearson_r,
+        "Pearson 95% CI": interval_text(primary.pearson_ci),
+        "Spearman rho": primary.spearman_rho,
+        "Spearman 95% CI": interval_text(primary.spearman_ci),
+        "Film-score change per 0.1 book-score rise": primary.film_rating_change_per_0_1_book_rating,
+        "Slope 95% CI": interval_text(primary.film_rating_change_ci),
+    },
+    {
+        "Book score": "Vote-weighted, 20+ book votes",
+        "Pairs": book_vote_sensitivity.n,
+        "Book clusters": book_vote_sensitivity.n_books,
+        "Pearson r": book_vote_sensitivity.pearson_r,
+        "Pearson 95% CI": interval_text(book_vote_sensitivity.pearson_ci),
+        "Spearman rho": book_vote_sensitivity.spearman_rho,
+        "Spearman 95% CI": interval_text(book_vote_sensitivity.spearman_ci),
+        "Film-score change per 0.1 book-score rise": book_vote_sensitivity.film_rating_change_per_0_1_book_rating,
+        "Slope 95% CI": interval_text(book_vote_sensitivity.film_rating_change_ci),
+    },
+])
+display(results)
+source_table = source_results[[
+    "book_rating_column", "n", "n_books", "pearson_r", "pearson_ci", "spearman_rho"
+]].rename(columns={
+    "book_rating_column": "Book score source",
+    "n": "Pairs",
+    "n_books": "Book clusters",
+    "pearson_r": "Pearson r",
+    "pearson_ci": "Pearson 95% CI",
+    "spearman_rho": "Spearman rho",
+})
+source_table["Book score source"] = source_table["Book score source"].map(source_labels)
+source_table["Pearson 95% CI"] = source_table["Pearson 95% CI"].map(interval_text)
+display(source_table)
 ```
 
-The R EDA scripts remain useful for exploratory plots and descriptive checks; the package functions above are the source for the report's rating estimates.
+The scatterplot shows the weak positive trend and substantial spread around it. A point is one complete book-film rating pair; the fitted line is a descriptive least-squares summary.
 
-## Findings
+```{python}
+#| label: fig-rating-scatter
+#| fig-cap: "Vote-weighted book ratings and TMDb film ratings for complete pairs. The line summarizes the observed linear association."
+#| code-fold: true
+paired = data.dropna(subset=["rating_book_combined_weighted", "rating_tmdb"]).copy()
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.scatter(
+    paired["rating_book_combined_weighted"], paired["rating_tmdb"],
+    s=16, alpha=0.28, color="#4C8196", edgecolors="none",
+)
+fit = paired[["rating_book_combined_weighted", "rating_tmdb"]].dropna()
+slope, intercept = np.polyfit(
+    fit["rating_book_combined_weighted"], fit["rating_tmdb"], 1
+)
+x_line = np.linspace(0, 1, 100)
+ax.plot(x_line, intercept + slope * x_line, color="#C65D4B", linewidth=2)
+ax.set(xlim=(0, 1), ylim=(0, 1),
+       xlabel="Vote-weighted book rating (0-1)",
+       ylabel="TMDb film rating (0-1)")
+ax.grid(alpha=0.2)
+fig.tight_layout()
+plt.show()
+```
 
-The repository contains exploratory scripts and a prepared dataset, but the results have not yet been written up as a verified narrative with selected figures and numerical estimates. Add those results here after reviewing the rendered analysis, including sample sizes and denominators for each comparison.
+The source-comparison plot shows that each catalog produces a positive estimate, with Open Library's estimate smaller than the estimates based on Hardcover or combined scores. The intervals overlap, so the differences between sources are not conclusive.
 
-## Limitations and next steps
+```{python}
+#| label: fig-source-correlations
+#| fig-cap: "Pearson book-film correlations by book-rating source with 95% title-author cluster-bootstrap intervals."
+#| code-fold: true
+source_plot = source_results.copy()
+source_plot["label"] = source_plot["book_rating_column"].map(source_labels)
+source_plot["low"] = source_plot["pearson_ci"].map(lambda interval: interval[0])
+source_plot["high"] = source_plot["pearson_ci"].map(lambda interval: interval[1])
+source_plot = source_plot.sort_values("pearson_r")
 
-The matched records may not represent all books or adaptations. Book metadata availability varies by catalog, and film metadata coverage and voting levels vary. Ratings measure different audiences and platforms, while the cohort thresholds exclude some records. The observational design cannot support causal conclusions. Next steps are to document collection dates and matching decisions, quantify uncertainty for key comparisons, and report sensitivity to cohort and missing-data choices.
+fig, ax = plt.subplots(figsize=(7, 4))
+y_positions = np.arange(len(source_plot))
+ax.errorbar(
+    source_plot["pearson_r"], y_positions,
+    xerr=[source_plot["pearson_r"] - source_plot["low"],
+          source_plot["high"] - source_plot["pearson_r"]],
+    fmt="o", color="#4C8196", ecolor="#4C8196", capsize=4,
+)
+ax.axvline(0, color="#C65D4B", linestyle="--", linewidth=1.5)
+ax.set_yticks(y_positions, source_plot["label"])
+ax.set_xlabel("Pearson correlation with TMDb rating")
+ax.set_xlim(-0.1, 0.4)
+ax.grid(axis="x", alpha=0.2)
+fig.tight_layout()
+plt.show()
+```
 
-## Sources, contributions, and AI assistance
+The rating source matters somewhat, though the estimates are consistently positive: Pearson's *r* is 0.137 for Open Library (2,243 pairs), 0.191 for Hardcover (2,800), 0.182 for the simple combined rating (3,161), and 0.191 for the vote-weighted combined rating (3,161). These comparisons use overlapping records and do not tell us which catalog is most accurate.
 
-Document the source URLs and access dates used to build the data, and cite relevant external material here. Add each group member's contributions and a disclosure of substantial AI assistance, including how generated work was checked.
+Restricting the analysis to books with at least 20 catalog votes leaves 1,717 pairs from 1,304 book clusters. Pearson's *r* rises to 0.279 (95% interval 0.231 to 0.327), while Spearman's *rho* is 0.288 (95% interval 0.241 to 0.335). This subgroup favors better-rated or better-documented books, so it is a sensitivity analysis rather than the primary result.
+
+For complete weighted-rating pairs, the mean book score is 0.757 and the mean film score is 0.662. The film's normalized score is lower in 2,689 of 3,161 pairs. Since the scores come from different services and user populations, this difference should not be read as a direct comparison of book and film quality.
+
+## Answer, limitations, and next steps
+
+In this dataset, higher book ratings are associated with slightly higher film ratings. The larger sample gives a precise positive estimate, but its size is modest: the weighted book rating has Pearson *r* = 0.191. This supports a weak tendency in the collected records, not a claim that highly rated books reliably make highly rated films or that book ratings cause film reception.
+
+Selection still limits generalization. The Wikidata source requires at least 10 film sitelinks, and the analysis further requires at least 20 film votes and runtime of at least 40 minutes. Catalog matches can be wrong, ratings represent different platform users, and multiple adaptations can share a book. Cluster resampling accounts for repeated title-author groups in uncertainty intervals but does not correct selection bias or matching errors. Financial fields remain nominal and should be adjusted for inflation before comparing films across years.
+
+We also did not model interactions among covariates or test whether the book-film rating association changes across years or book forms. The current analysis is a pairwise association, so it does not adjust for combinations of book and film characteristics. The collected dataset does not include a consistent film-genre field; genre interactions would require collecting and validating that metadata first.
+
+Next steps are to reconcile the two acquisition workflows, record collection dates and query versions, review a sample of automated catalog matches, and report attrition at each cleaning step. A broader and better-documented sample would show whether the weak association persists beyond well-linked and widely rated films.
+
+## Ethics and sources
+
+The project uses aggregate ratings and public bibliographic and film metadata, not reviewer identities or review text. Platform ratings reflect the people who choose to rate on each service and are not objective measures of book or film quality. Collection should respect each service's terms and request limits. Keep API credentials in local environment settings rather than in the repository or published site.
+
+Source documentation: [Wikidata Query Service](https://query.wikidata.org/), [TMDb API documentation](https://developer.themoviedb.org/docs), [Open Library Search API](https://openlibrary.org/dev/docs/api/search), and [Hardcover API](https://hardcover.app/account/api). 
+
+James contributed to much of the initial data gathering, EDA, and Streamlit app construction.
+
+Tanner helped with initializing the package and completion of the technical report.
+
+Throughout the project, we utilized AI to assist us in translating R code to Python, creating functions, and creating the outline for most of the QMD files, which allowed us to focus on the content of the files rather than building them.

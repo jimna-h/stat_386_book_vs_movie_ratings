@@ -4,9 +4,11 @@ Quarto website source for the STAT 386 final project. The site is configured for
 
 ## Render locally
 
-Install [Quarto](https://quarto.org/docs/get-started/) and R, then from the repository root run:
+Install [Quarto](https://quarto.org/docs/get-started/), Python 3.12, and R. The report uses Python code cells and the tutorial uses R; install the report dependencies and render from the repository root:
 
 ```sh
+python -m pip install -r requirements-report.txt
+python -m ipykernel install --user --name bookmovie --display-name "Python (bookmovie report)"
 quarto render
 ```
 
