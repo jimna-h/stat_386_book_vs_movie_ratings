@@ -6,11 +6,34 @@ This project asks whether book ratings and book characteristics are associated w
 
 ## Data and preparation
 
-The raw matched records are in `data/coverage_sample.csv`; the prepared cohort is `data/coverage_clean.csv`. Preparation is implemented in `scripts/clean_data.R`. It standardizes rating scales, filters invalid or placeholder values, combines Open Library and Hardcover fields, and applies the cohort criteria. See the [data guide](data.qmd) for the file inventory and known provenance details.
+The package collector writes matched records to `data/coverage_sample.csv`. The `bookmovie-clean-data` command applies `bookmovie.clean_frame()` and writes the analysis cohort to `data/coverage_clean.csv`. Cleaning standardizes rating scales, filters invalid values, combines Open Library and Hardcover fields, and applies the cohort criteria. See the [data guide](data.qmd) for the file inventory and provenance details.
 
-## Exploratory analysis
+## Analysis methods
 
-The analysis code in `scripts/combined_eda.R` examines book and film ratings, pages and runtime, publication-to-film release gaps, nominal budget and revenue, book form, MPAA rating, decade summaries, and missingness patterns. The script prints summaries and produces exploratory plots. The results should be interpreted as descriptive associations in this matched sample.
+The primary estimates come from `bookmovie.analyze_rating_relationship()`. It reports Pearson and Spearman correlations, an unadjusted rating slope, and book-cluster bootstrap intervals. `bookmovie.compare_rating_sources()` repeats the analysis for Open Library, Hardcover, and the two combined ratings. The Streamlit app calls the same package function for its overall and grouped correlations, keeping those estimates consistent with the report.
+
+Run the report calculations from the repository root after generating `data/coverage_clean.csv`:
+
+```python
+import pandas as pd
+from bookmovie import analyze_rating_relationship, compare_rating_sources
+
+data = pd.read_csv("data/coverage_clean.csv")
+primary = analyze_rating_relationship(
+    data,
+    minimum_book_votes=20,
+    bootstrap_replicates=1000,
+    random_state=386,
+)
+source_comparison = compare_rating_sources(
+    data,
+    minimum_book_votes=20,
+    bootstrap_replicates=1000,
+    random_state=386,
+)
+```
+
+The R EDA scripts remain useful for exploratory plots and descriptive checks; the package functions above are the source for the report's rating estimates.
 
 ## Findings
 
