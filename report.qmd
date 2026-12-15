@@ -203,8 +203,8 @@ The project uses aggregate ratings and public bibliographic and film metadata, n
 
 Source documentation: [Wikidata Query Service](https://query.wikidata.org/), [TMDb API documentation](https://developer.themoviedb.org/docs), [Open Library Search API](https://openlibrary.org/dev/docs/api/search), and [Hardcover API](https://hardcover.app/account/api). 
 
-James contributed to much of the initial data gathering, EDA, and Streamlit app construction.
+James contributed to much of the initial data gathering, EDA, and Streamlit app construction and package docs/tutorial.
 
-Tanner helped with initializing the package and completion of the technical report.
+Tanner helped with initializing the python package and completion of the technical report.
 
 Throughout the project, we utilized AI to assist us in translating R code to Python, creating functions, and creating the outline for most of the QMD files, which allowed us to focus on the content of the files rather than building them.
