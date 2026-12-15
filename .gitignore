@@ -10,4 +10,4 @@ _site/
 /.quarto/
 **/*.quarto_ipynb
 
-data/
+# data/

@@ -14,4 +14,4 @@ The site is organized around the [technical report](report.qmd), [package docume
 - [Data guide](data.qmd): files, provenance, variables, and known data limits.
 - [Proposal](docs/proposal.pdf) and [course project description](docs/STAT386_Final_Project_Description_Fall_2026.pdf).
 
-The source repository is the project repository. A hosted Streamlit app link will be added when an app is deployed.
+Open the [published Streamlit app](https://filmadaptation.streamlit.io).
