@@ -43,7 +43,7 @@ def _combine_text(open_library: pd.Series, hardcover: pd.Series) -> pd.Series:
 
 
 def clean_frame(raw: pd.DataFrame) -> pd.DataFrame:
-    """Apply the R cleaning and cohort rules to a coverage DataFrame."""
+    """Apply the package cleaning and cohort rules to a coverage DataFrame."""
     missing = REQUIRED_COLUMNS - set(raw.columns)
     if missing:
         raise ValueError(f"Input data is missing required columns: {sorted(missing)}")
@@ -82,6 +82,8 @@ def clean_frame(raw: pd.DataFrame) -> pd.DataFrame:
             raw[f"pages_{source}"].eq(0)
         )
 
+    # Exclude future Hardcover dates relative to the run year; reruns can
+    # therefore change records with publication dates near the current year.
     current_year = date.today().year
     invalid_hc_year = clean["date_HC"].notna() & (
         clean["date_HC"].lt(1400) | clean["date_HC"].gt(current_year)

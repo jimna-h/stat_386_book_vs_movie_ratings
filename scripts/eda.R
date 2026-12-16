@@ -25,7 +25,7 @@ print(summary(dat[c("rating_tmdb", "rating_OL", "rating_HC",
                     "pages_book_combined")]))
 print(round(sort(colMeans(is.na(dat)), decreasing = TRUE), 2))
 
-# ---- Book rating coverage (every row has a TMDB rating by construction) ----
+# ---- Book rating coverage (every row has a TMDb rating by construction) ----
 print(addmargins(table(OpenLibrary = !is.na(dat$rating_OL),
                        Hardcover   = !is.na(dat$rating_HC))))
 
@@ -65,10 +65,10 @@ book_rating_OL <- dat$rating_OL
 book_rating_HC <- dat$rating_HC
 op <- par(mfrow = c(1, 2))
 ol_stats <- plot_relationship(book_rating_OL, dat$rating_tmdb,
-  "Open Library rating (0-1)", "TMDB rating (0-1)",
+  "Open Library rating (0-1)", "TMDb rating (0-1)",
   "Open Library vs. film", xlim = c(0, 1), ylim = c(0, 1), point_color = col_ol)
 hc_stats <- plot_relationship(book_rating_HC, dat$rating_tmdb,
-  "Hardcover rating (0-1)", "TMDB rating (0-1)",
+  "Hardcover rating (0-1)", "TMDb rating (0-1)",
   "Hardcover vs. film", xlim = c(0, 1), ylim = c(0, 1), point_color = col_hc)
 par(op)
 print(ol_stats)
@@ -81,10 +81,10 @@ ol_reliable <- !is.na(dat$votes_OL) & dat$votes_OL >= min_votes
 hc_reliable <- !is.na(dat$votes_HC) & dat$votes_HC >= min_votes
 op <- par(mfrow = c(1, 2))
 ol_reliable_stats <- plot_relationship(book_rating_OL[ol_reliable],
-  dat$rating_tmdb[ol_reliable], "Open Library rating (0-1)", "TMDB rating (0-1)",
+  dat$rating_tmdb[ol_reliable], "Open Library rating (0-1)", "TMDb rating (0-1)",
   "Open Library, 20+ votes", xlim = c(0, 1), ylim = c(0, 1), point_color = col_ol)
 hc_reliable_stats <- plot_relationship(book_rating_HC[hc_reliable],
-  dat$rating_tmdb[hc_reliable], "Hardcover rating (0-1)", "TMDB rating (0-1)",
+  dat$rating_tmdb[hc_reliable], "Hardcover rating (0-1)", "TMDb rating (0-1)",
   "Hardcover, 20+ votes", xlim = c(0, 1), ylim = c(0, 1), point_color = col_hc)
 par(op)
 print(ol_reliable_stats)
@@ -115,11 +115,11 @@ release_gap_HC <- movie_year - dat$date_HC
 op <- par(mfrow = c(1, 2))
 release_xlim <- range(c(release_gap, release_gap_HC), na.rm = TRUE)
 print(plot_relationship(release_gap, dat$rating_tmdb,
-  "Film year minus Open Library year", "TMDB rating",
+  "Film year minus Open Library year", "TMDb rating",
   "Release gap (Open Library)", xlim = release_xlim, ylim = c(0, 1),
   trend = FALSE, point_color = col_ol))
 print(plot_relationship(release_gap_HC, dat$rating_tmdb,
-  "Film year minus Hardcover year", "TMDB rating",
+  "Film year minus Hardcover year", "TMDb rating",
   "Release gap (Hardcover)", xlim = release_xlim, ylim = c(0, 1),
   trend = FALSE, point_color = col_hc))
 par(op)
@@ -144,11 +144,11 @@ difference_hists <- list(
 difference_ylim <- c(0, max(vapply(difference_hists, function(h) max(h$counts), numeric(1))))
 hist(rating_difference_OL[is.finite(rating_difference_OL)], breaks = difference_breaks,
      xlim = difference_limits, ylim = difference_ylim, col = col_ol, border = "white",
-     xlab = "TMDB minus Open Library", main = "Film - book (Open Library)")
+     xlab = "TMDb minus Open Library", main = "Film - book (Open Library)")
 abline(v = 0, col = col_reference, lwd = 2, lty = 2)
 hist(rating_difference_HC[is.finite(rating_difference_HC)], breaks = difference_breaks,
      xlim = difference_limits, ylim = difference_ylim, col = col_hc, border = "white",
-     xlab = "TMDB minus Hardcover", main = "Film - book (Hardcover)")
+     xlab = "TMDb minus Hardcover", main = "Film - book (Hardcover)")
 abline(v = 0, col = col_reference, lwd = 2, lty = 2)
 par(op)
 print(summary(rating_difference_OL))
@@ -167,7 +167,7 @@ print(table(dat$form_group))
 op <- par(mfrow = c(1, 2))
 boxplot(rating_tmdb ~ form_group, data = dat, names = group_names(dat),
         las = 2, outline = FALSE, col = c("#52796F", "#84A98C", "#A3B18A", "#CAD2C5", "#6C757D", "#ADB5BD"),
-        xlab = "Book form", ylab = "TMDB rating",
+        xlab = "Book form", ylab = "TMDb rating",
         main = "Film rating by book form")
 boxplot(log10(revenue_tmdb) ~ form_group, data = rev_dat, names = group_names(rev_dat),
         las = 2, outline = FALSE, col = c("#52796F", "#84A98C", "#A3B18A", "#CAD2C5", "#6C757D", "#ADB5BD"),
@@ -176,7 +176,7 @@ boxplot(log10(revenue_tmdb) ~ form_group, data = rev_dat, names = group_names(re
 par(op)
 print(table(dat$mpaa_tmdb, useNA = "ifany"))
 boxplot(rating_tmdb ~ mpaa_tmdb, data = dat, las = 2,
-        outline = FALSE, xlab = "MPAA rating", ylab = "TMDB rating",
+        outline = FALSE, xlab = "MPAA rating", ylab = "TMDb rating",
         main = "Film rating by MPAA")
 
 # ---- Coverage by decade (revenue is nominal, not inflation-adjusted) -------

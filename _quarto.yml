@@ -1,6 +1,10 @@
 project:
   type: website
   output-dir: _site
+  resources:
+    - data/raw/wikidata_pairs.csv
+    - data/coverage_sample.csv
+    - data/coverage_clean.csv
   render:
     - index.qmd
     - report.qmd

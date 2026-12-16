@@ -16,7 +16,9 @@ uv sync --project bookmovie
 ```
 
 All default data paths are relative to the current working directory. The
-project's `data/` folder is intended for local data files.
+repository includes versioned CSV snapshots in `data/` used by the report and
+app. Collection and cleaning commands overwrite their default output files;
+choose alternate paths to preserve the committed snapshots.
 
 ## Collect data
 
@@ -34,15 +36,15 @@ Keep `.env` private. The collector also accepts these values from environment
 variables. Run the collection command with:
 
 ```{.sh}
-uv run --project bookmovie bookmovie
+uv run --project bookmovie bookmovie --user-email you@example.com
 ```
 
 By default, it writes the Wikidata results to
 `data/raw/wikidata_pairs.csv`, then writes enriched records to
-`data/coverage_sample.csv`. The current Wikidata query has a `LIMIT 25`, so at
-most 25 pairs are available per run, even though the collector's default
-`--sample-size` is 50. The query can be edited in
-`bookmovie/src/bookmovie/gather_data.py` when a larger collection is needed.
+`data/coverage_sample.csv`. The Wikidata query has no row limit and saves all
+matching pairs to the raw CSV. By default, the collector enriches the first 50
+pairs; increase `--sample-size` to enrich more. The query can be edited in
+`bookmovie/src/bookmovie/gather_data.py`.
 
 Options for paths and row selection:
 
@@ -53,11 +55,13 @@ Options for paths and row selection:
 | `--env-file` | `.env` | Read API keys from this dotenv file. |
 | `--start-row` | `0` | Start at this zero-based row; values above zero resume into an existing output file. |
 | `--sample-size` | `50` | Maximum number of pairs to enrich in this run. |
+| `--user-email` | Required | Contact email included in the request User-Agent. |
 
 For example, to use alternate paths and process 10 rows:
 
 ```{.sh}
 uv run --project bookmovie bookmovie \
+  --user-email you@example.com \
   --raw-csv data/raw/pairs.csv \
   --output-csv data/coverage_sample.csv \
   --sample-size 10
@@ -68,9 +72,9 @@ The query is fetched again whenever the command runs. When resuming with
 after the selected range are retained. Use `--help` to see the command's
 options.
 
-The request User-Agent identifies the package as `bookmovie/0.1.0` and includes
-the maintainer contact address. Set `BOOKMOVIE_USER_AGENT` in the environment
-to provide a different contact string.
+The collector requires `--user-email` and includes that address in its request
+User-Agent, for example `bookmovie/0.1.0 (mailto:you@example.com)`. The email is
+provided at run time and is not stored in the package.
 
 ## Clean data
 
@@ -97,7 +101,9 @@ rating from the available Open Library and Hardcover scores. Rows enter the
 film analysis cohort when they have a TMDb rating, at least 20 TMDb votes, a
 runtime of at least 40 minutes, and a matched book title. The cleaner also
 normalizes book publication years and page counts, groups book forms, and
-retains the source fields for later filtering and comparisons.
+retains the source fields for later filtering and comparisons. Hardcover years
+after the current calendar year are treated as invalid, so rerunning the
+cleaner in a later year can change rows with near-future publication dates.
 
 In Python, `clean_frame(data)` applies the same transformations to a DataFrame
 and returns the cleaned analysis cohort without reading or writing files.

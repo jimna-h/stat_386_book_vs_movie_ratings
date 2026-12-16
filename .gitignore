@@ -6,14 +6,13 @@ __pycache__/
 .RData
 _site/
 .quarto/
-_freeze/
+_freeze/site_libs/
 Rplots.pdf
 /index.html
 /site_libs/
 
 **/*.quarto_ipynb
 
-# data/
-docs/
+# Data snapshots, docs PDFs, and _freeze/ are committed project artifacts.
 
 /.quarto/

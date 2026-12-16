@@ -30,17 +30,19 @@ a private `.env` file in the repository root. Then run:
 
 ```{.sh}
 uv run --project bookmovie bookmovie \
+  --user-email you@example.com \
   --raw-csv data/tutorial/wikidata_pairs.csv \
   --output-csv data/tutorial/coverage_sample.csv \
-  --sample-size 25
+  --sample-size 50
 
 uv run --project bookmovie bookmovie-clean-data \
   --input-csv data/tutorial/coverage_sample.csv \
   --output-csv data/tutorial/coverage_clean.csv
 ```
 
-The collector queries Wikidata each time it runs. Its current query is limited
-to 25 adaptation pairs, and collection requires API access to TMDb and
+The collector queries Wikidata each time it runs and saves all matching pairs
+to the raw CSV. The `--sample-size 50` option enriches 50 of those pairs;
+increase it to enrich more. Collection requires API access to TMDb and
 Hardcover. The paths above keep the tutorial's generated files separate from
 the project's main data files. See the [package documentation](package.qmd)
 for API key setup and collector options.

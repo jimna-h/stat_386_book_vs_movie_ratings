@@ -1,3 +1,5 @@
+"""Collect Wikidata adaptation pairs and enrich them with book and film data."""
+
 import argparse
 import difflib
 import os
@@ -37,21 +39,31 @@ SELECT ?film ?filmLabel ?book ?bookLabel ?authorLabel ?formLabel
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,de,es". }
 }
 ORDER BY DESC(?filmLinks)
-LIMIT 25
 """
 
-"""Package defaults; paths are relative to the current working directory."""
+# Package defaults; paths are relative to the current working directory.
 INPUT_CSV = Path("data/raw/wikidata_pairs.csv")
 OUTPUT_CSV = Path("data/coverage_sample.csv")
 MATCH_THRESHOLD = 0.85
 REQUEST_INTERVAL = 0.7
 
-USER_AGENT = os.environ.get(
-    "BOOKMOVIE_USER_AGENT",
-    "bookmovie/0.1.0 (mailto:tanner.j.nielsen@gmail.com)",
-)
+USER_AGENT = "bookmovie/0.1.0"
 HEADERS = {"User-Agent": USER_AGENT}
 HARDCOVER_URL = "https://api.hardcover.app/v1/graphql"
+
+RAW_COLUMNS = [
+    "film",
+    "filmLabel",
+    "book",
+    "bookLabel",
+    "authorLabel",
+    "formLabel",
+    "filmLinks",
+    "bookLinks",
+    "imdb",
+    "tmdb",
+    "date",
+]
 
 INPUT_COLUMNS = [
     "film",
@@ -128,18 +140,22 @@ def fetch_wikidata_pairs(output_path=INPUT_CSV):
     rows = [
         {
             "film": binding.get("film", {}).get("value", ""),
+            "filmLabel": binding.get("filmLabel", {}).get("value", ""),
             "book": binding.get("book", {}).get("value", ""),
             "bookLabel": binding.get("bookLabel", {}).get("value", ""),
             "authorLabel": binding.get("authorLabel", {}).get("value", ""),
             "formLabel": binding.get("formLabel", {}).get("value", ""),
             "filmLinks": binding.get("filmLinks", {}).get("value", ""),
+            "bookLinks": binding.get("bookLinks", {}).get("value", ""),
+            "imdb": binding.get("imdb", {}).get("value", ""),
             "tmdb": binding.get("tmdb", {}).get("value", ""),
+            "date": binding.get("date", {}).get("value", ""),
         }
         for binding in bindings
     ]
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows, columns=INPUT_COLUMNS).to_csv(output_path, index=False)
+    pd.DataFrame(rows, columns=RAW_COLUMNS).to_csv(output_path, index=False)
     print(f"Saved {len(rows)} Wikidata pairs to {output_path}")
 
 
@@ -321,7 +337,13 @@ def main(argv=None):
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     parser.add_argument("--start-row", type=int, default=0)
     parser.add_argument("--sample-size", type=int, default=50)
+    parser.add_argument(
+        "--user-email",
+        required=True,
+        help="Contact email included in the request User-Agent.",
+    )
     args = parser.parse_args(argv)
+    HEADERS["User-Agent"] = f"{USER_AGENT} (mailto:{args.user_email})"
 
     load_dotenv(args.env_file)
     tmdb_api_key = os.environ.get("TMDB_API_KEY")

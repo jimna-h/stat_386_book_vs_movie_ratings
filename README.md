@@ -1,6 +1,8 @@
 # Book and Movie Ratings
 
-Quarto website source for the STAT 386 final project. The site is configured for GitHub Pages deployment through GitHub Actions.
+Project materials for the STAT 386 book-to-film adaptation analysis: a Python
+package, Streamlit app, analysis report, and Quarto documentation site. GitHub
+Actions publishes the site to GitHub Pages.
 
 ## Render locally
 
@@ -22,26 +24,31 @@ The published app is available at <https://filmadaptations.streamlit.app>.
 From the repository root, run:
 
 ```sh
-uv run --project bookmovie streamlit run app/streamlit_app.py
+uv run --project bookmovie --extra app streamlit run app/streamlit_app.py
 ```
 
 The app includes an interactive ratings explorer, a cross-validated rating
 predictor, and a nearest-adaptation finder. Streamlit and model dependencies
-are declared in `bookmovie/pyproject.toml`; `app/requirements.txt` is used when
+are declared in the `app` extra in `bookmovie/pyproject.toml`;
+`app/requirements.txt` installs that extra when
 deploying the app from Streamlit Community Cloud.
 
 The package workflows read and write CSV files under `data/`. The repository
-includes the current data snapshots. Run `uv run --project bookmovie bookmovie`
-to collect a refreshed snapshot and
+includes the current data snapshots. Run
+`uv run --project bookmovie bookmovie --user-email you@example.com` to collect
+a refreshed snapshot and
 `uv run --project bookmovie bookmovie-clean-data` to recreate the analysis
-cohort. The current Wikidata query is limited to 25 pairs per collection run.
+cohort. The collector overwrites its default raw and prepared CSVs. Its
+Wikidata query has no row limit; enrichment processes 50 pairs by default.
 See [package documentation](package.qmd) for API key setup and collection
 options.
 
 ## Layout
 
-- `index.qmd` and `_quarto.yml`: site content and configuration
-- `scripts/`: supplemental exploratory R analyses
+- `app/`: Streamlit application
+- `bookmovie/`: Python package for collection, cleaning, and analysis
+- `*.qmd` and `_quarto.yml`: report, documentation pages, and site configuration
 - `data/`: source and derived datasets
+- `scripts/`: supplemental exploratory R analyses
 - `notebooks/`: exploratory notebook
 - `docs/`: project reference PDFs

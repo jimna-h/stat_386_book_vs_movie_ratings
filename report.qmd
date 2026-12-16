@@ -17,7 +17,7 @@ Film records were enriched from **The Movie Database (TMDb)** with rating, vote 
 
 The enriched snapshot is `data/coverage_sample.csv` (4,579 rows); the cleaned analysis cohort is `data/coverage_clean.csv` (3,746 rows), so 833 rows fail one or more cohort rules. Source-specific values use suffixes such as `_OL`, `_HC`, and `_tmdb`. Combined titles and authors use an available catalog value, publication year uses the earliest available year, page counts and the simple combined rating average the available catalog values, and the weighted rating combines ratings using catalog vote counts.
 
-The archived 4,579-row snapshot predates the current 25-pair query limit in `bookmovie/src/bookmovie/gather_data.py`; an uncapped collector appears in the repository's history. The snapshot has no recorded collection date, and a fresh run of the current collector will not reproduce it. The cleaned analysis can be recreated from the included enriched CSV with the Python cleaning command below.
+The archived raw snapshot contains 4,579 pairs. The current Wikidata query has no row limit, but the collector enriches 50 pairs by default; increase `--sample-size` to process more. The snapshot has no recorded collection date, so a fresh run may return different results. The cleaned analysis can be recreated from the included enriched CSV with the Python cleaning command below.
 
 ## Preparation and reproducible workflow
 

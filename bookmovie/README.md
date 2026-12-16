@@ -7,16 +7,16 @@ From the repository root, add `TMDB_API_KEY` and `HARDCOVER_API_KEY` to a local
 `.env` file, then run:
 
 ```sh
-uv run --project bookmovie bookmovie
+uv run --project bookmovie bookmovie --user-email you@example.com
 ```
 
-The command fetches Wikidata pairs, writes them to
-`data/raw/wikidata_pairs.csv`, enriches rows, and writes
-`data/coverage_sample.csv`. The current Wikidata query has a `LIMIT 25`, so at
-most 25 pairs are available per run. Paths are relative to the current working
-directory and can be changed with `--raw-csv` and `--output-csv`. Use `--help`
-to see the available options, including `--env-file`, `--start-row`, and
-`--sample-size`.
+The command fetches all matching Wikidata pairs and writes them to
+`data/raw/wikidata_pairs.csv`, then enriches up to 50 rows by default and writes
+them to `data/coverage_sample.csv`. Set `--sample-size` to a larger number to
+enrich more pairs. Both default output files are overwritten on each run.
+Paths are relative to the current working directory and can be changed with
+`--raw-csv` and `--output-csv`. Use `--help` to see the available options,
+including `--env-file`, `--start-row`, and `--sample-size`.
 
 To clean the coverage data and create the filtered analysis cohort, run:
 
@@ -46,6 +46,6 @@ establish that book quality causes film quality.
 See the [project package documentation](../package.qmd) for the full workflow,
 cleaning rules, command options, and analysis details.
 
-HTTP requests identify the package as `bookmovie/0.1.0` and use the project
-maintainer email from the package metadata as the contact address. Set
-`BOOKMOVIE_USER_AGENT` to override this value.
+The collector requires `--user-email` and includes that address in its request
+User-Agent, for example `bookmovie/0.1.0 (mailto:you@example.com)`. The email is
+provided at run time and is not stored in the package.

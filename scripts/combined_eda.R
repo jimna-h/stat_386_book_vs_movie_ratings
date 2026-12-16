@@ -37,7 +37,7 @@ book_vote_hist <- hist(log1p(dat$votes_book_combined), breaks = vote_breaks, plo
 vote_ylim <- c(0, max(film_vote_hist$counts, book_vote_hist$counts))
 hist(log1p(dat$votes_tmdb), breaks = vote_breaks, xlim = range(vote_breaks),
      ylim = vote_ylim, col = col_film, border = "white",
-     main = "TMDB votes", xlab = "log(1 + votes)")
+     main = "TMDb votes", xlab = "log(1 + votes)")
 hist(log1p(dat$votes_book_combined), breaks = vote_breaks, xlim = range(vote_breaks),
      ylim = vote_ylim, col = col_book, border = "white",
      main = "Combined book votes", xlab = "log(1 + votes)")
@@ -64,11 +64,11 @@ book_rating <- dat$rating_book_combined
 book_rating_weighted <- dat$rating_book_combined_weighted
 op <- par(mfrow = c(1, 2))
 combined_rating_stats <- plot_relationship(book_rating, dat$rating_tmdb,
-  "Combined book rating (0-1)", "TMDB rating (0-1)",
+  "Combined book rating (0-1)", "TMDb rating (0-1)",
   "Simple average vs. film", xlim = c(0, 1), ylim = c(0, 1),
   point_color = col_book)
 weighted_rating_stats <- plot_relationship(book_rating_weighted, dat$rating_tmdb,
-  "Vote-weighted book rating (0-1)", "TMDB rating (0-1)",
+  "Vote-weighted book rating (0-1)", "TMDb rating (0-1)",
   "Vote-weighted average vs. film", xlim = c(0, 1), ylim = c(0, 1),
   point_color = col_book)
 par(op)
@@ -79,7 +79,7 @@ print(weighted_rating_stats)
 min_votes <- 20
 reliable_book <- !is.na(dat$votes_book_combined) & dat$votes_book_combined >= min_votes
 reliable_rating_stats <- plot_relationship(book_rating[reliable_book],
-  dat$rating_tmdb[reliable_book], "Combined book rating (0-1)", "TMDB rating (0-1)",
+  dat$rating_tmdb[reliable_book], "Combined book rating (0-1)", "TMDb rating (0-1)",
   "Combined book, 20+ votes", xlim = c(0, 1), ylim = c(0, 1),
   point_color = col_book)
 print(reliable_rating_stats)
@@ -93,7 +93,7 @@ plot_relationship(dat$pages_book_combined, dat$runtime_tmdb,
 movie_year <- as.integer(format(as.Date(dat$date_tmdb), "%Y"))
 release_gap <- movie_year - dat$year_book_combined
 release_gap_stats <- plot_relationship(release_gap, dat$rating_tmdb,
-  "Film year minus combined book year", "TMDB rating",
+  "Film year minus combined book year", "TMDb rating",
   "Release gap vs. film rating", trend = FALSE, point_color = col_book)
 print(release_gap_stats)
 print(summary(release_gap))
@@ -108,7 +108,7 @@ print(financial_stats)
 rating_difference <- dat$rating_tmdb - book_rating
 op <- par(mfrow = c(1, 1))
 hist(rating_difference[is.finite(rating_difference)], breaks = 20,
-     col = col_book, border = "white", xlab = "TMDB minus combined book rating",
+     col = col_book, border = "white", xlab = "TMDb minus combined book rating",
      main = "Film - combined book rating")
 abline(v = 0, col = col_reference, lwd = 2, lty = 2)
 print(summary(rating_difference))
@@ -126,14 +126,14 @@ op <- par(mfrow = c(1, 2))
 form_colors <- c("#52796F", "#84A98C", "#A3B18A", "#CAD2C5", "#6C757D", "#ADB5BD")
 boxplot(rating_tmdb ~ form_group, data = dat, names = group_names(dat),
         las = 2, outline = FALSE, col = form_colors,
-        xlab = "Book form", ylab = "TMDB rating", main = "Film rating by book form")
+        xlab = "Book form", ylab = "TMDb rating", main = "Film rating by book form")
 boxplot(log10(revenue_tmdb) ~ form_group, data = rev_dat, names = group_names(rev_dat),
         las = 2, outline = FALSE, col = form_colors,
         xlab = "Book form", ylab = "log10 revenue", main = "Revenue by book form")
 par(op)
 print(table(dat$mpaa_tmdb, useNA = "ifany"))
 boxplot(rating_tmdb ~ mpaa_tmdb, data = dat, las = 2, outline = FALSE,
-        xlab = "MPAA rating", ylab = "TMDB rating", main = "Film rating by MPAA")
+        xlab = "MPAA rating", ylab = "TMDb rating", main = "Film rating by MPAA")
 
 # Rating and nominal revenue by decade; suppress groups with fewer than 20 films.
 dat$film_decade <- floor(movie_year / 10) * 10
