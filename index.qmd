@@ -1,4 +1,6 @@
-# Book and Movie Ratings
+---
+title: "Book and Movie Ratings"
+---
 
 ## Project question
 

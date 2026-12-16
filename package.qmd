@@ -1,4 +1,6 @@
-# Package documentation
+---
+title: "Package documentation"
+---
 
 `bookmovie` is the Python package used to collect, clean, and analyze the
 book-to-film adaptation data. The workflow is:
@@ -62,8 +64,8 @@ For example, to use alternate paths and process 10 rows:
 ```{.sh}
 uv run --project bookmovie bookmovie \
   --user-email you@example.com \
-  --raw-csv data/raw/pairs.csv \
-  --output-csv data/coverage_sample.csv \
+  --raw-csv data/tutorial/pairs.csv \
+  --output-csv data/tutorial/coverage_sample_small.csv \
   --sample-size 10
 ```
 

@@ -4,12 +4,6 @@ version = "0.1.0"
 description = "Quarto site and analysis project for book-to-film adaptations"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "pandas>=3.1.0",
-    "python-dotenv>=1.2.4",
-    "requests>=2.34.2",
-]
-
 [dependency-groups]
 dev = [
     "pandas-stubs>=3.1.0.261029",

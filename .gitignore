@@ -4,6 +4,7 @@
 __pycache__/
 .Rhistory
 .RData
+data/tutorial/
 _site/
 .quarto/
 _freeze/site_libs/
@@ -13,6 +14,6 @@ Rplots.pdf
 
 **/*.quarto_ipynb
 
-# Data snapshots, docs PDFs, and _freeze/ are committed project artifacts.
+# Curated data snapshots, docs PDFs, and report freeze outputs are tracked.
 
 /.quarto/

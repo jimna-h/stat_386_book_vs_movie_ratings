@@ -32,7 +32,7 @@ jobs:
       - name: Install Python report dependencies
         run: python -m pip install -r requirements-report.txt
       - name: Register report kernel
-        run: python -m ipykernel install --user --name python3 --display-name "Python 3 (report)"
+        run: python -m ipykernel install --user --name python3 --display-name "Python 3 (report)" --replace
       - name: Render site
         uses: quarto-dev/quarto-actions/render@v2
       - name: Configure Pages

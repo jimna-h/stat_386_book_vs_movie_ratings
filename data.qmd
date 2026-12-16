@@ -1,4 +1,6 @@
-# Data guide
+---
+title: "Data guide"
+---
 
 ## Files
 

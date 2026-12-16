@@ -1,4 +1,6 @@
-# Tutorial: prepare and analyze the data with `bookmovie`
+---
+title: "Bookmovie package tutorial"
+---
 
 This tutorial uses the Python `bookmovie` package for cleaning and analysis.
 Run the commands from the repository root. The package requires Python 3.12 or
