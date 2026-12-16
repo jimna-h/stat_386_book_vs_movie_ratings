@@ -11,7 +11,7 @@ later, then from the repository root run:
 
 ```sh
 python -m pip install -r requirements-report.txt
-python -m ipykernel install --user --name python3 --display-name "Python 3 (report)" --replace
+python -m ipykernel install --user --name python3 --display-name "Python 3 (report)"
 quarto render
 ```
 
